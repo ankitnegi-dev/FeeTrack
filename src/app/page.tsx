@@ -118,9 +118,9 @@ const FAQS = [
       "FeeTrack prepares properly encoded English or Tamil messages using official WhatsApp click-to-chat links so you can review and send them directly from your phone—without needing expensive WhatsApp Business API setup on Day 1.",
   },
   {
-    question: "What is included in Milestone 1 right now?",
+    question: "What is included in Milestone 2 right now?",
     answer:
-      "Milestone 1 establishes the Next.js 16 + TypeScript + Tailwind CSS v4 + shadcn/ui foundation, Supabase SSR client helpers, INR/IST utilities, reusable workspace shell, health API, and this public landing page. Authentication and database migrations follow in Milestones 2 and 3.",
+      "Milestone 2 adds Supabase authentication (register, login, forgot/reset password, email callback, and logout), route protection via Next.js 16 proxy and server guards, institute onboarding, and the authenticated dashboard shell. Full business tables and cross-tenant RLS tests follow in Milestone 3.",
   },
 ] as const;
 
@@ -129,7 +129,7 @@ export default function HomePage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <PublicHeader supabaseConfigured={supabaseConfigured} />
+      <PublicHeader />
 
       <main className="flex-1">
         {/* Hero Section */}
@@ -141,7 +141,7 @@ export default function HomePage() {
                   Built for Indian Tuition Centres · INR (₹)
                 </Badge>
                 <Badge variant="outline" className="px-2.5 py-1 font-mono text-[11px]">
-                  Milestone 1 Foundation
+                  Milestone 2 Authentication &amp; Onboarding
                 </Badge>
               </div>
 
@@ -156,23 +156,23 @@ export default function HomePage() {
 
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                 <Link
-                  href="#workflow"
+                  href="/register"
                   className={cn(
                     buttonVariants({ variant: "default", size: "lg" }),
                     "h-10 px-5"
                   )}
                 >
-                  See the 4-Step Workflow
+                  Start Free
                   <ArrowRight className="size-4" />
                 </Link>
                 <Link
-                  href="#pricing"
+                  href="/login"
                   className={cn(
                     buttonVariants({ variant: "outline", size: "lg" }),
                     "h-10 px-5"
                   )}
                 >
-                  View Proposed Plans
+                  Sign in
                 </Link>
               </div>
 

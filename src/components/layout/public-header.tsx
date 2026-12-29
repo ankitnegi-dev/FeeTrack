@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Menu, ArrowUpRight, CheckCircle2 } from "lucide-react";
+import { Menu } from "lucide-react";
 import { BrandLogo } from "@/components/layout/brand-logo";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -17,11 +17,7 @@ import {
 import { PUBLIC_NAV_LINKS } from "@/config/navigation";
 import { cn } from "@/lib/utils";
 
-interface PublicHeaderProps {
-  supabaseConfigured: boolean;
-}
-
-export function PublicHeader({ supabaseConfigured }: PublicHeaderProps) {
+export function PublicHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-background/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
@@ -49,28 +45,16 @@ export function PublicHeader({ supabaseConfigured }: PublicHeaderProps) {
 
         <div className="hidden items-center gap-2.5 md:flex">
           <Link
-            href="/api/health"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(
-              buttonVariants({ variant: "ghost", size: "sm" }),
-              "text-xs text-muted-foreground"
-            )}
+            href="/login"
+            className={buttonVariants({ variant: "ghost", size: "sm" })}
           >
-            <CheckCircle2
-              className={cn(
-                "size-3.5",
-                supabaseConfigured ? "text-emerald-600" : "text-amber-600"
-              )}
-            />
-            API Health
-            <ArrowUpRight className="size-3" />
+            Sign in
           </Link>
           <Link
-            href="#workflow"
+            href="/register"
             className={buttonVariants({ variant: "default", size: "sm" })}
           >
-            Explore Workflow
+            Get Started
           </Link>
         </div>
 
@@ -113,18 +97,24 @@ export function PublicHeader({ supabaseConfigured }: PublicHeaderProps) {
                     <span>{item.label}</span>
                   </SheetClose>
                 ))}
-                <div className="mt-4 border-t pt-4">
+                <div className="mt-4 flex flex-col gap-2 border-t pt-4">
                   <Link
-                    href="/api/health"
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    href="/login"
                     className={cn(
                       buttonVariants({ variant: "outline", size: "default" }),
-                      "w-full justify-between"
+                      "w-full"
                     )}
                   >
-                    <span>Check /api/health</span>
-                    <ArrowUpRight className="size-4" />
+                    Sign in
+                  </Link>
+                  <Link
+                    href="/register"
+                    className={cn(
+                      buttonVariants({ variant: "default", size: "default" }),
+                      "w-full"
+                    )}
+                  >
+                    Create Free Account
                   </Link>
                 </div>
               </nav>

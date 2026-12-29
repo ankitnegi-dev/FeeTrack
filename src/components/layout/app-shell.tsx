@@ -9,6 +9,7 @@ import {
   IndianRupee,
   Layers,
   LayoutDashboard,
+  LogOut,
   Menu,
   MessageSquare,
   PanelLeftClose,
@@ -17,6 +18,7 @@ import {
   Settings,
   Users,
 } from "lucide-react";
+import { signOutAction } from "@/app/actions/auth";
 import { BrandLogo } from "@/components/layout/brand-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -185,7 +187,7 @@ export function AppShell({
 
         <div className="border-t border-sidebar-border p-3">
           {collapsed ? (
-            <div className="flex justify-center">
+            <div className="flex flex-col items-center gap-2">
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -194,20 +196,50 @@ export function AppShell({
               >
                 <PanelLeftOpen className="size-4" />
               </Button>
+              <form action={signOutAction}>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type="submit"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Sign out"
+                      />
+                    }
+                  >
+                    <LogOut className="size-4" />
+                  </TooltipTrigger>
+                  <TooltipContent side="right">Sign out</TooltipContent>
+                </Tooltip>
+              </form>
             </div>
           ) : (
-            <div className="flex items-center gap-2.5 rounded-lg px-1.5 py-1">
-              <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-                {userName.slice(0, 2).toUpperCase()}
+            <div className="space-y-2.5">
+              <div className="flex items-center gap-2.5 rounded-lg px-1.5 py-1">
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                  {userName.slice(0, 2).toUpperCase()}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-medium text-foreground">
+                    {userName}
+                  </p>
+                  <p className="truncate text-[11px] text-muted-foreground">
+                    {userEmail}
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-medium text-foreground">
-                  {userName}
-                </p>
-                <p className="truncate text-[11px] text-muted-foreground">
-                  {userEmail}
-                </p>
-              </div>
+              <form action={signOutAction}>
+                <Button
+                  type="submit"
+                  variant="outline"
+                  size="sm"
+                  className="w-full justify-start"
+                >
+                  <LogOut className="size-3.5" />
+                  Sign out
+                </Button>
+              </form>
             </div>
           )}
         </div>
@@ -259,13 +291,26 @@ export function AppShell({
                   />
                 </nav>
                 <Separator />
-                <div className="p-4">
-                  <p className="truncate text-xs font-medium text-foreground">
-                    {userName}
-                  </p>
-                  <p className="truncate text-[11px] text-muted-foreground">
-                    {userEmail}
-                  </p>
+                <div className="space-y-3 p-4">
+                  <div>
+                    <p className="truncate text-xs font-medium text-foreground">
+                      {userName}
+                    </p>
+                    <p className="truncate text-[11px] text-muted-foreground">
+                      {userEmail}
+                    </p>
+                  </div>
+                  <form action={signOutAction}>
+                    <Button
+                      type="submit"
+                      variant="outline"
+                      size="sm"
+                      className="w-full justify-start"
+                    >
+                      <LogOut className="size-3.5" />
+                      Sign out
+                    </Button>
+                  </form>
                 </div>
               </SheetContent>
             </Sheet>
@@ -281,6 +326,12 @@ export function AppShell({
             <Badge variant="outline" className="font-mono text-[11px]">
               INR · IST
             </Badge>
+            <form action={signOutAction} className="hidden sm:block">
+              <Button type="submit" variant="ghost" size="sm">
+                <LogOut className="size-3.5" />
+                Sign out
+              </Button>
+            </form>
           </div>
         </header>
 
