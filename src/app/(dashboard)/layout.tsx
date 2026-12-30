@@ -70,7 +70,7 @@ async function DashboardShellGate({
     );
   }
 
-  const { user, institute, subscription } = context;
+  const { user, institute, membership, subscription } = context;
   const planId = subscription?.plan_id ?? "free";
   const planName =
     SUBSCRIPTION_PLANS.find((p) => p.id === planId)?.name ?? "Free";
@@ -80,8 +80,8 @@ async function DashboardShellGate({
       instituteName={institute.name}
       userName={institute.owner_name}
       userEmail={user.email ?? institute.email}
+      userRole={membership.role}
       planName={planName}
-      pageTitle="Dashboard"
     >
       {children}
     </AppShell>

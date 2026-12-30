@@ -1,4 +1,5 @@
-import type { NavigationIconKey } from "@/types";
+import { hasInstitutePermission, type InstitutePermission } from "@/lib/permissions/rbac";
+import type { InstituteRole, NavigationIconKey } from "@/types";
 
 export interface NavItem {
   title: string;
@@ -6,6 +7,7 @@ export interface NavItem {
   href: string;
   icon: NavigationIconKey;
   section: "core" | "operations" | "admin";
+  requiredPermission?: InstitutePermission;
 }
 
 export const DASHBOARD_NAV_ITEMS: readonly NavItem[] = [
@@ -22,6 +24,7 @@ export const DASHBOARD_NAV_ITEMS: readonly NavItem[] = [
     href: "/students",
     icon: "students",
     section: "core",
+    requiredPermission: "students:read",
   },
   {
     title: "Batches",
@@ -29,6 +32,7 @@ export const DASHBOARD_NAV_ITEMS: readonly NavItem[] = [
     href: "/batches",
     icon: "batches",
     section: "core",
+    requiredPermission: "batches:read",
   },
   {
     title: "Fees",
@@ -73,6 +77,45 @@ export const DASHBOARD_NAV_ITEMS: readonly NavItem[] = [
     section: "admin",
   },
 ] as const;
+
+export function canAccessNavItem(
+  role: InstituteRole | undefined,
+  item: NavItem
+): boolean {
+  if (!item.requiredPermission || !role) {
+    return true;
+  }
+  return hasInstitutePermission(role, item.requiredPermission);
+}
+
+const ROUTE_SUBTITLE_PATTERNS: ReadonlyArray<{
+  match: (pathname: string) => boolean;
+  title: string;
+}> = [
+  { match: (p) => p === "/students/new", title: "Add Student" },
+  { match: (p) => /^\/students\/[^/]+$/.test(p), title: "Student Details" },
+  { match: (p) => /^\/batches\/[^/]+$/.test(p), title: "Batch Details" },
+];
+
+export function resolveDashboardPageTitle(
+  pathname: string,
+  fallback = "Dashboard"
+): string {
+  const exactSubroute = ROUTE_SUBTITLE_PATTERNS.find((entry) =>
+    entry.match(pathname)
+  );
+  if (exactSubroute) {
+    return exactSubroute.title;
+  }
+
+  const navMatch = DASHBOARD_NAV_ITEMS.find(
+    (item) =>
+      pathname === item.href ||
+      (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`))
+  );
+
+  return navMatch?.title ?? fallback;
+}
 
 export const PUBLIC_NAV_LINKS = [
   { label: "Workflow", href: "#workflow" },

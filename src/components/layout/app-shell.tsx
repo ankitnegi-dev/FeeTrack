@@ -36,9 +36,14 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { DASHBOARD_NAV_ITEMS, type NavItem } from "@/config/navigation";
+import {
+  DASHBOARD_NAV_ITEMS,
+  canAccessNavItem,
+  resolveDashboardPageTitle,
+  type NavItem,
+} from "@/config/navigation";
 import { cn } from "@/lib/utils";
-import type { NavigationIconKey } from "@/types";
+import type { InstituteRole, NavigationIconKey } from "@/types";
 
 const NAV_ICON_MAP: Record<
   NavigationIconKey,
@@ -59,6 +64,7 @@ interface AppShellProps {
   instituteName: string;
   userName: string;
   userEmail: string;
+  userRole?: InstituteRole;
   planName: string;
   pageTitle?: string;
   children: React.ReactNode;
@@ -125,12 +131,19 @@ export function AppShell({
   instituteName,
   userName,
   userEmail,
+  userRole,
   planName,
   pageTitle,
   children,
 }: AppShellProps) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = React.useState(false);
+  const visibleNavItems = React.useMemo(
+    () => DASHBOARD_NAV_ITEMS.filter((item) => canAccessNavItem(userRole, item)),
+    [userRole]
+  );
+  const resolvedPageTitle =
+    pageTitle ?? resolveDashboardPageTitle(pathname, instituteName);
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -179,7 +192,7 @@ export function AppShell({
 
         <nav aria-label="Dashboard navigation" className="flex-1 px-2.5 py-2">
           <SidebarNavLinks
-            items={DASHBOARD_NAV_ITEMS}
+            items={visibleNavItems}
             pathname={pathname}
             collapsed={collapsed}
           />
@@ -284,7 +297,7 @@ export function AppShell({
                   className="flex-1 overflow-y-auto px-3 py-3"
                 >
                   <SidebarNavLinks
-                    items={DASHBOARD_NAV_ITEMS}
+                    items={visibleNavItems}
                     pathname={pathname}
                     collapsed={false}
                     closeOnClick
@@ -315,10 +328,15 @@ export function AppShell({
               </SheetContent>
             </Sheet>
 
-            <div>
+            <div className="flex items-center gap-2">
               <h1 className="font-heading text-sm font-semibold text-foreground sm:text-base">
-                {pageTitle ?? instituteName}
+                {resolvedPageTitle}
               </h1>
+              {userRole && (
+                <Badge variant="outline" className="hidden capitalize sm:inline-flex">
+                  {userRole}
+                </Badge>
+              )}
             </div>
           </div>
 
