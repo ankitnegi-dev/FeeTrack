@@ -12,6 +12,14 @@ export type SubscriptionStatus =
 
 export type FeeCollectionCycle = "monthly" | "quarterly" | "annual";
 
+export type BatchStatus = "active" | "archived";
+
+export type StudentStatus = "active" | "inactive" | "archived";
+
+export type StudentGender = "male" | "female" | "other" | "prefer_not_to_say";
+
+export type FeeBillingCycle = "monthly" | "quarterly" | "annual" | "one_time";
+
 export type NavigationIconKey =
   | "dashboard"
   | "students"

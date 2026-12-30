@@ -51,7 +51,7 @@ FeeTrack is a focused, multi-tenant SaaS application built for Indian tuition ce
 
 - [x] **Milestone 1**: Project foundation (Next.js 16, TypeScript, Tailwind CSS v4, shadcn/ui, Supabase client/server/proxy setup, `.env.example`, layout shell, public landing page, `/api/health`)
 - [x] **Milestone 2**: Authentication and institute onboarding (register, login, forgot/reset password, `/auth/callback`, logout, `/onboarding`, protected `/dashboard` shell, `supabase/migrations/202612290001_milestone2_auth_onboarding.sql`)
-- [ ] **Milestone 3**: Database schema migrations, RLS policies, and multi-tenant isolation tests
+- [x] **Milestone 3**: Core database schema, multi-tenant RLS, RBAC, student/batch/fee foundations, and row-locked subscription student-limit enforcement (`supabase/migrations/202612290003_milestone3_core_business_tables.sql`)
 - [ ] **Milestone 4**: Students and batches management + CSV import/export
 - [ ] **Milestone 5**: Fees and payments (recurring generation, partial payments, reversals)
 - [ ] **Milestone 6**: PDF receipts and English/Tamil WhatsApp click-to-chat reminders
