@@ -57,3 +57,21 @@ export function parseRupeesToPaise(rupeesInput: string | number): number {
 
   return isNegative ? -paise : paise;
 }
+
+/**
+ * Formats integer paise into a plain rupee value string (`"1500"` or `"1500.50"`)
+ * suitable for form inputs without currency symbols or grouping commas.
+ */
+export function formatPaiseToRupeesInput(amountInPaise: number): string {
+  if (!Number.isFinite(amountInPaise) || !Number.isInteger(amountInPaise)) {
+    throw new Error(
+      `Expected integer paise amount, received: ${String(amountInPaise)}`
+    );
+  }
+
+  if (amountInPaise % 100 === 0) {
+    return String(amountInPaise / 100);
+  }
+
+  return (amountInPaise / 100).toFixed(2);
+}
