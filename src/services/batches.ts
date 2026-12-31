@@ -1,12 +1,15 @@
 import "server-only";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { sanitizePostgrestSearchTerm } from "@/lib/utils/postgrest";
 import {
   batchAssignmentSchema,
+  batchListQuerySchema,
   createBatchSchema,
   updateBatchSchema,
   uuidSchema,
   type BatchAssignmentInput,
+  type BatchListQueryInput,
   type CreateBatchInput,
   type UpdateBatchInput,
 } from "@/lib/validations/batches";
@@ -20,6 +23,38 @@ import type { Database } from "@/types/database";
 export type BatchRow = Database["public"]["Tables"]["batches"]["Row"];
 export type StudentBatchRow =
   Database["public"]["Tables"]["student_batches"]["Row"];
+
+export interface BatchWithCounts extends BatchRow {
+  activeStudentCount: number;
+  totalStudentCount: number;
+}
+
+export interface PaginatedBatchesResult {
+  items: BatchWithCounts[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface BatchRosterStudent {
+  id: string;
+  student_code: string;
+  full_name: string;
+  parent_name: string;
+  parent_phone: string;
+  monthly_fee_paise: number;
+  status: "active" | "inactive" | "archived";
+  enrollment_date: string;
+  assignedAt: string;
+}
+
+export interface BatchDetailResult {
+  batch: BatchRow;
+  students: BatchRosterStudent[];
+  activeStudentCount: number;
+  totalStudentCount: number;
+}
 
 export async function listInstituteBatches(options?: {
   status?: "active" | "archived";
@@ -270,4 +305,231 @@ export async function removeStudentFromBatch(
   }
 
   return { ok: true, data: { removed: true } };
+}
+
+export async function listInstituteBatchesPaginated(
+  input?: BatchListQueryInput
+): Promise<ServiceResult<PaginatedBatchesResult>> {
+  const parsed = batchListQuerySchema.safeParse(input ?? {});
+  if (!parsed.success) {
+    return {
+      ok: false,
+      code: "VALIDATION_ERROR",
+      message:
+        parsed.error.issues[0]?.message ?? "Invalid batch list parameters.",
+    };
+  }
+
+  const auth = await authorizeInstituteAction("batches:read");
+  if (!auth.ok) return auth;
+
+  const { search, status, page, pageSize } = parsed.data;
+  const instituteId = auth.context.institute.id;
+  const supabase = await createSupabaseServerClient();
+
+  const from = (page - 1) * pageSize;
+  const to = from + pageSize - 1;
+
+  let query = supabase
+    .from("batches")
+    .select("*", { count: "exact" })
+    .eq("institute_id", instituteId);
+
+  if (status !== "all") {
+    query = query.eq("status", status);
+  }
+
+  const term = sanitizePostgrestSearchTerm(search);
+  if (term) {
+    query = query.or(
+      [
+        `name.ilike.%${term}%`,
+        `subject.ilike.%${term}%`,
+        `teacher_name.ilike.%${term}%`,
+      ].join(",")
+    );
+  }
+
+  const { data: rows, count, error } = await query
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(from, to);
+
+  if (error) {
+    return mapDatabaseError(error, "Unable to load batches.");
+  }
+
+  const batchRows = rows ?? [];
+  const totalCount = count ?? batchRows.length;
+  const totalPages = totalCount === 0 ? 0 : Math.ceil(totalCount / pageSize);
+
+  const countMap = new Map<string, { active: number; total: number }>();
+
+  if (batchRows.length > 0) {
+    const batchIds = batchRows.map((b) => b.id);
+    const { data: links, error: linksError } = await supabase
+      .from("student_batches")
+      .select("batch_id, student_id")
+      .eq("institute_id", instituteId)
+      .in("batch_id", batchIds);
+
+    if (linksError) {
+      return mapDatabaseError(
+        linksError,
+        "Unable to load batch enrollment counts."
+      );
+    }
+
+    if (links && links.length > 0) {
+      const uniqueStudentIds = Array.from(
+        new Set(links.map((l) => l.student_id))
+      );
+      const { data: students, error: studentsError } = await supabase
+        .from("students")
+        .select("id, status")
+        .eq("institute_id", instituteId)
+        .in("id", uniqueStudentIds);
+
+      if (studentsError) {
+        return mapDatabaseError(
+          studentsError,
+          "Unable to resolve student enrollment counts."
+        );
+      }
+
+      const statusByStudent = new Map(
+        (students ?? []).map((s) => [s.id, s.status])
+      );
+
+      for (const link of links) {
+        const studentStatus = statusByStudent.get(link.student_id);
+        if (!studentStatus || studentStatus === "archived") {
+          continue;
+        }
+        const entry = countMap.get(link.batch_id) ?? { active: 0, total: 0 };
+        entry.total += 1;
+        if (studentStatus === "active") {
+          entry.active += 1;
+        }
+        countMap.set(link.batch_id, entry);
+      }
+    }
+  }
+
+  const items: BatchWithCounts[] = batchRows.map((batch) => {
+    const counts = countMap.get(batch.id) ?? { active: 0, total: 0 };
+    return {
+      ...batch,
+      activeStudentCount: counts.active,
+      totalStudentCount: counts.total,
+    };
+  });
+
+  return {
+    ok: true,
+    data: {
+      items,
+      totalCount,
+      page,
+      pageSize,
+      totalPages,
+    },
+  };
+}
+
+export async function getInstituteBatchDetail(
+  batchId: string
+): Promise<ServiceResult<BatchDetailResult>> {
+  const parsedId = uuidSchema.safeParse(batchId);
+  if (!parsedId.success) {
+    return {
+      ok: false,
+      code: "VALIDATION_ERROR",
+      message: "Invalid batch ID.",
+    };
+  }
+
+  const auth = await authorizeInstituteAction("batches:read");
+  if (!auth.ok) return auth;
+
+  const instituteId = auth.context.institute.id;
+  const supabase = await createSupabaseServerClient();
+
+  const { data: batch, error } = await supabase
+    .from("batches")
+    .select("*")
+    .eq("id", parsedId.data)
+    .eq("institute_id", instituteId)
+    .maybeSingle();
+
+  if (error) {
+    return mapDatabaseError(error, "Unable to load batch details.");
+  }
+
+  if (!batch) {
+    return {
+      ok: false,
+      code: "NOT_FOUND",
+      message: "Batch not found in this institute.",
+    };
+  }
+
+  const { data: links, error: linksError } = await supabase
+    .from("student_batches")
+    .select("student_id, assigned_at")
+    .eq("institute_id", instituteId)
+    .eq("batch_id", batch.id);
+
+  if (linksError) {
+    return mapDatabaseError(linksError, "Unable to load batch roster.");
+  }
+
+  const roster: BatchRosterStudent[] = [];
+  if (links && links.length > 0) {
+    const assignedAtByStudent = new Map(
+      links.map((l) => [l.student_id, l.assigned_at])
+    );
+    const { data: students, error: studentsError } = await supabase
+      .from("students")
+      .select(
+        "id, student_code, full_name, parent_name, parent_phone, monthly_fee_paise, status, enrollment_date"
+      )
+      .eq("institute_id", instituteId)
+      .in("id", Array.from(assignedAtByStudent.keys()));
+
+    if (studentsError) {
+      return mapDatabaseError(studentsError, "Unable to load batch students.");
+    }
+
+    for (const st of students ?? []) {
+      if (st.status === "archived") {
+        continue;
+      }
+      roster.push({
+        id: st.id,
+        student_code: st.student_code,
+        full_name: st.full_name,
+        parent_name: st.parent_name,
+        parent_phone: st.parent_phone,
+        monthly_fee_paise: st.monthly_fee_paise,
+        status: st.status,
+        enrollment_date: st.enrollment_date,
+        assignedAt: assignedAtByStudent.get(st.id) ?? st.enrollment_date,
+      });
+    }
+
+    roster.sort((a, b) => a.full_name.localeCompare(b.full_name));
+  }
+
+  const activeStudentCount = roster.filter((s) => s.status === "active").length;
+
+  return {
+    ok: true,
+    data: {
+      batch,
+      students: roster,
+      activeStudentCount,
+      totalStudentCount: roster.length,
+    },
+  };
 }

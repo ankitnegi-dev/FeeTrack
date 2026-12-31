@@ -27,9 +27,19 @@ export type ServiceErrorCode =
   | "PERMISSION_DENIED"
   | "DATABASE_ERROR";
 
+export interface ValidationRowError {
+  rowNumber: number;
+  message: string;
+}
+
 export type ServiceResult<T> =
   | { ok: true; data: T }
-  | { ok: false; code: ServiceErrorCode; message: string };
+  | {
+      ok: false;
+      code: ServiceErrorCode;
+      message: string;
+      rowErrors?: ValidationRowError[];
+    };
 
 export type VerifiedInstituteContext = Extract<
   InstituteContextResult,
@@ -151,18 +161,58 @@ export function mapDatabaseError<T>(
   }
 
   if (msg.includes("INVALID_STUDENT_STATUS")) {
+    const suffix = msg.split("INVALID_STUDENT_STATUS:")[1]?.trim();
     return {
       ok: false,
       code: "VALIDATION_ERROR",
-      message: "Invalid initial student status.",
+      message: suffix || "Invalid initial student status.",
+    };
+  }
+
+  if (msg.includes("INVALID_IMPORT_ROW:")) {
+    const detail = msg.split("INVALID_IMPORT_ROW:")[1]?.trim();
+    return {
+      ok: false,
+      code: "VALIDATION_ERROR",
+      message: detail || "One or more CSV rows contain invalid student fields.",
+    };
+  }
+
+  if (
+    msg.includes("INVALID_IMPORT_PAYLOAD") ||
+    msg.includes("EMPTY_IMPORT_BATCH") ||
+    msg.includes("IMPORT_BATCH_TOO_LARGE")
+  ) {
+    return {
+      ok: false,
+      code: "VALIDATION_ERROR",
+      message: msg.includes("IMPORT_BATCH_TOO_LARGE")
+        ? "A maximum of 300 students can be imported in one transaction."
+        : msg.includes("EMPTY_IMPORT_BATCH")
+          ? "At least one valid student row is required."
+          : "Invalid student import payload.",
+    };
+  }
+
+  if (msg.includes("DUPLICATE_STUDENT_CODE")) {
+    const detail = msg.split("DUPLICATE_STUDENT_CODE:")[1]?.trim();
+    return {
+      ok: false,
+      code: "CONFLICT",
+      message:
+        detail ||
+        "One or more student IDs already exist in this institute.",
     };
   }
 
   if (msg.includes("STUDENT_ARCHIVED_OR_NOT_FOUND") || msg.includes("BATCH_NOT_FOUND")) {
+    const detail = msg.split("BATCH_NOT_FOUND:")[1]?.trim();
     return {
       ok: false,
       code: "NOT_FOUND",
-      message: "Selected active student or batch was not found in this institute.",
+      message:
+        detail ||
+        "Selected active student or batch was not found in this institute.",
     };
   }
 
@@ -204,7 +254,7 @@ export function mapDatabaseError<T>(
       ok: false,
       code: "SCHEMA_NOT_READY",
       message:
-        "Required Milestone 3 database tables or RPCs are not applied yet. Run supabase/migrations/202612290003_milestone3_core_business_tables.sql in Supabase SQL Editor.",
+        "Required database tables or RPCs are not applied yet. Run supabase/migrations/202612290003_milestone3_core_business_tables.sql and supabase/migrations/202612300004_milestone4_student_import.sql in Supabase SQL Editor.",
     };
   }
 
