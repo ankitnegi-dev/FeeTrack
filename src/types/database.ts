@@ -562,6 +562,20 @@ export type Database = {
           can_add_students: boolean;
         }[];
       };
+      import_students_batch: {
+        Args: {
+          p_institute_id: string;
+          p_rows: Json;
+        };
+        Returns: {
+          imported_count: number;
+          active_imported_count: number;
+          inactive_imported_count: number;
+          active_student_count_after: number;
+          student_limit: number | null;
+          imported_students: Json;
+        }[];
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
