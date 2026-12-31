@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  paginationParamsSchema,
+  searchQuerySchema,
+} from "@/lib/validations/shared";
 
 const optionalTrimmedText = (max: number) =>
   z
@@ -77,3 +81,13 @@ export type ParsedCreateBatchInput = z.infer<typeof createBatchSchema>;
 export type UpdateBatchInput = z.input<typeof updateBatchSchema>;
 export type ParsedUpdateBatchInput = z.infer<typeof updateBatchSchema>;
 export type BatchAssignmentInput = z.infer<typeof batchAssignmentSchema>;
+
+export const batchListQuerySchema = z.object({
+  search: searchQuerySchema,
+  status: z.enum(["all", "active", "archived"]).default("all"),
+  page: paginationParamsSchema.shape.page,
+  pageSize: paginationParamsSchema.shape.pageSize,
+});
+
+export type BatchListQueryInput = z.input<typeof batchListQuerySchema>;
+export type ParsedBatchListQuery = z.infer<typeof batchListQuerySchema>;

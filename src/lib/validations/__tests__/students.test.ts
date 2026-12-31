@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createStudentSchema,
+  csvStudentRowFieldSchema,
   updateStudentSchema,
 } from "@/lib/validations/students";
 
@@ -78,5 +79,64 @@ describe("student validation schemas", () => {
       status: "archived",
     });
     expect(archivedCreate.success).toBe(false);
+  });
+
+  it("enforces whole-integer paise bounds and defaults cleanly across student create and CSV schemas", () => {
+    // 1. Valid integer number & boundary max accepted in createStudentSchema
+    expect(
+      createStudentSchema.safeParse({
+        fullName: "Arjun",
+        parentName: "Karthik",
+        parentPhone: "9876543210",
+        monthlyFeePaise: 100_000_000,
+      }).success
+    ).toBe(true);
+
+    // 2. Fractional number rejected
+    expect(
+      createStudentSchema.safeParse({
+        fullName: "Arjun",
+        parentName: "Karthik",
+        parentPhone: "9876543210",
+        monthlyFeePaise: 1500.5,
+      }).success
+    ).toBe(false);
+
+    // 3. Value above maximum rejected
+    expect(
+      createStudentSchema.safeParse({
+        fullName: "Arjun",
+        parentName: "Karthik",
+        parentPhone: "9876543210",
+        monthlyFeePaise: 100_000_001,
+      }).success
+    ).toBe(false);
+
+    // 4. CSV fee parsing: integer number, integer string, omitted/empty default, fractional/negative/over-max rejection
+    const intNumCsv = csvStudentRowFieldSchema.safeParse({
+      monthlyFeeInr: 1500,
+    });
+    expect(intNumCsv.success).toBe(true);
+    if (intNumCsv.success) expect(intNumCsv.data.monthlyFeeInr).toBe(150_000);
+
+    const intStrCsv = csvStudentRowFieldSchema.safeParse({
+      monthlyFeeInr: "2000",
+    });
+    expect(intStrCsv.success).toBe(true);
+    if (intStrCsv.success) expect(intStrCsv.data.monthlyFeeInr).toBe(200_000);
+
+    const emptyDefaultCsv = csvStudentRowFieldSchema.safeParse({});
+    expect(emptyDefaultCsv.success).toBe(true);
+    if (emptyDefaultCsv.success) expect(emptyDefaultCsv.data.monthlyFeeInr).toBe(0);
+
+    expect(
+      csvStudentRowFieldSchema.safeParse({ monthlyFeeInr: "150.125" }).success
+    ).toBe(false);
+    expect(
+      csvStudentRowFieldSchema.safeParse({ monthlyFeeInr: -50 }).success
+    ).toBe(false);
+    expect(
+      csvStudentRowFieldSchema.safeParse({ monthlyFeeInr: "1000001" }).success
+    ).toBe(false);
   });
 });

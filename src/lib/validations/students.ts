@@ -1,5 +1,11 @@
 import { z } from "zod";
 import { normalizeIndianPhone } from "@/lib/validations/onboarding";
+import {
+  optionalIsoDateStringSchema,
+  paginationParamsSchema,
+  rupeesInputToPaiseSchema,
+  searchQuerySchema,
+} from "@/lib/validations/shared";
 
 const phoneSchema = z
   .string()
@@ -186,3 +192,55 @@ export type CreateStudentInput = z.input<typeof createStudentSchema>;
 export type ParsedCreateStudentInput = z.infer<typeof createStudentSchema>;
 export type UpdateStudentInput = z.input<typeof updateStudentSchema>;
 export type ParsedUpdateStudentInput = z.infer<typeof updateStudentSchema>;
+
+export const studentStatusFilterSchema = z
+  .enum(["all", "active", "inactive", "archived"])
+  .default("all");
+
+export const studentListQuerySchema = z.object({
+  search: searchQuerySchema,
+  status: studentStatusFilterSchema,
+  batchId: z
+    .union([z.literal("all"), z.string().uuid("Invalid batch filter")])
+    .default("all"),
+  page: paginationParamsSchema.shape.page,
+  pageSize: paginationParamsSchema.shape.pageSize,
+});
+
+export const setStudentStatusSchema = z.object({
+  status: z.enum(["active", "inactive", "archived"]),
+});
+
+export const csvStudentRowFieldSchema = z.object({
+  studentCode: z.string().optional().default(""),
+  fullName: z.string().optional().default(""),
+  parentName: z.string().optional().default(""),
+  parentPhone: z.string().optional().default(""),
+  parentEmail: z.string().optional().default(""),
+  studentPhone: z.string().optional().default(""),
+  dateOfBirth: optionalIsoDateStringSchema,
+  gender: z
+    .string()
+    .trim()
+    .optional()
+    .default("")
+    .transform((v) => (v ? v.toLowerCase() : null)),
+  address: z.string().optional().default(""),
+  enrollmentDate: optionalIsoDateStringSchema,
+  monthlyFeeInr: z
+    .union([z.string(), z.number()])
+    .optional()
+    .default("")
+    .pipe(rupeesInputToPaiseSchema),
+  batchName: z.string().trim().max(120).optional().default(""),
+  status: z
+    .string()
+    .trim()
+    .optional()
+    .default("")
+    .transform((v) => (v ? v.toLowerCase() : "active")),
+  notes: z.string().optional().default(""),
+});
+
+export type StudentListQueryInput = z.input<typeof studentListQuerySchema>;
+export type ParsedStudentListQuery = z.infer<typeof studentListQuerySchema>;

@@ -4,6 +4,7 @@ export type InstitutePermission =
   | "students:read"
   | "students:write"
   | "students:archive"
+  | "students:export"
   | "batches:read"
   | "batches:write"
   | "batches:archive"
@@ -22,6 +23,7 @@ const ROLE_PERMISSION_MAP: Record<
     "students:read",
     "students:write",
     "students:archive",
+    "students:export",
     "batches:read",
     "batches:write",
     "batches:archive",
@@ -36,6 +38,7 @@ const ROLE_PERMISSION_MAP: Record<
     "students:read",
     "students:write",
     "students:archive",
+    "students:export",
     "batches:read",
     "batches:write",
     "batches:archive",
